@@ -8,6 +8,8 @@ password_strengths = ["Very Weak", "Weak", "Ok", "Strong", "Very Strong"]
 SYMBOLS = "!@#$%^&*()-_=+.?"
 max_analysis_length = 72
 min_password_length = 12
+MIN_GENERATE_LENGTH = 4  # one character from each of the 4 character types
+MAX_GENERATE_LENGTH = 128
 
 
 
@@ -118,8 +120,15 @@ def generate_password(length=16, use_uppercase=True, use_digits=True, use_symbol
 def askYN(question):
     return input(f"{question} (y/n): ").strip().lower() != "n"
 
+def ask_length():
+    while True:
+        raw = input("\nPassword length: ").strip()
+        if raw.isdigit() and MIN_GENERATE_LENGTH <= int(raw) <= MAX_GENERATE_LENGTH:
+            return int(raw)
+        print(f"Please enter a whole number between {MIN_GENERATE_LENGTH} and {MAX_GENERATE_LENGTH}.")
+
 def run_generate():
-    length = int(input("\nPassword length: "))
+    length = ask_length()
     use_uppercase = askYN("Include uppercase letters in the password?")
     use_digits = askYN("Include numbers in the password?")
     use_symbols = askYN("Include symbols in the password?")
