@@ -63,10 +63,15 @@ def generate_password(length=16, use_uppercase=True, use_digits=True, use_symbol
     secrets.SystemRandom().shuffle(chars)
     return "".join(chars)
 
+def askYN(question):
+    return input(f"{question} (y/n): ").strip().lower() != "n"
 
 def run_generate():
     length = int(input("\nPassword length: "))
-    print(f"\nGenerated password:\n{generate_password(length)}")
+    use_uppercase = askYN("Include uppercase letters in the password?")
+    use_digits = askYN("Include numbers in the password?")
+    use_symbols = askYN("Include symbols in the password?")
+    print(f"\nGenerated password:\n{generate_password(length, use_uppercase, use_digits, use_symbols)}")
 
 def print_menu():
     print("\n")
