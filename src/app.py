@@ -6,7 +6,12 @@ import string
 password_strengths = ["Very Weak", "Weak", "Ok", "Strong", "Very Strong"]
 #array for mapping numerical score to text representation of strength
 SYMBOLS = "!@#$%^&*()-_=+.?"
+max_analysis_length = 72
+min_password_length = 12
 
+
+
+#PASSWORD ANALYSIS
 
 def analyze_password(password):
     result = zxcvbn(password)
@@ -18,7 +23,7 @@ def analyze_password(password):
         "crack_time": result["crack_times_display"]["offline_slow_hashing_1e4_per_second"],
         "patterns": result["sequence"],
         "warning": result["feedback"]["warning"],
-        "suggestions": result["feedback"]["suggestions"],
+        "advice": get_advice(password, result["feedback"]["suggestions"])
     }
 
 def print_analysis(analysis):
@@ -35,12 +40,15 @@ def print_analysis(analysis):
 
     if analysis["warning"]:
         print(f"\nWarning: {analysis['warning']}")
-    if analysis["suggestions"]:
-        print("Suggestions:")
-        for suggestion in analysis["suggestions"]:
-            print(f"  * {suggestion}")
 
-max_analysis_length = 72
+    if analysis["advice"]:
+        print("Advice:")
+        for tip in analysis["advice"]:
+            print(f"  * {tip}")
+    else:
+        print("No suggestions. This password looks strong.")
+
+
 def run_analyze():
     password = getpass("\nEnter your password: ")
     if not password:
@@ -51,6 +59,33 @@ def run_analyze():
         return
     print_analysis(analyze_password(password))
 
+
+
+def get_advice(password, zxcvbn_suggestions):
+    advice = []
+
+    #zxcvbn recognizes patterns but doesn't always give amazing advice, so we add our own
+    if len(password) < min_password_length:
+        advice.append(f"Use at least {min_password_length} characters.")
+    if not any(c.islower() for c in password):
+        advice.append("Add lowercase letters.")
+    if not any(c.isupper() for c in password):
+        advice.append("Add uppercase letters.")
+    if not any(c.isdigit() for c in password):
+        advice.append("Add numbers.")
+    if not any(not c.isalnum() for c in password):
+        advice.append("Add symbols like ! @ # $.")
+    if any(password[i] == password[i + 1] == password[i + 2] for i in range(len(password) - 2)):
+        advice.append("Avoid repeating the same character three or more times in a row.")
+
+    advice.extend(zxcvbn_suggestions)
+
+    # dict.fromkeys removes duplicates while keeping the original order
+    return list(dict.fromkeys(advice))
+
+
+
+# PASSWORD GENERATION
 
 def generate_password(length=16, use_uppercase=True, use_digits=True, use_symbols=True):
     letters = [string.ascii_lowercase]
