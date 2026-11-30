@@ -1,8 +1,11 @@
 from getpass import getpass
 from zxcvbn import zxcvbn
+import secrets
+import string
 
 password_strengths = ["Very Weak", "Weak", "Ok", "Strong", "Very Strong"]
 #array for mapping numerical score to text representation of strength
+SYMBOLS = "!@#$%^&*()-_=+.?"
 
 def analyze_password(password):
     result = zxcvbn(password)
@@ -32,7 +35,38 @@ def analyze_password(password):
             print(f"  * {suggestion}")
 
 
+def generate_password(length=16, use_uppercase=True, use_digits=True, use_symbols=True):
+    letters = [string.ascii_lowercase]
+    if use_uppercase:
+        letters.append(string.ascii_uppercase)
+    if use_digits:
+        letters.append(string.digits)
+    if use_symbols:
+        letters.append(SYMBOLS)
 
+    if length < len(letters):
+        print(f"Length must be at least {len(letters)} to include every character type.")
+
+    # One character from each type(lower, upper, numbers, symbols) is guaranteed then the rest is filled randomly.
+    chars = []
+    for pool in letters:
+        chars.append(secrets.choice(pool))
+    
+    all_chars = "".join(letters)
+    #one big string of all character types
+
+    remaining_count = length - len(chars)
+    for i in range(remaining_count):
+        chars.append(secrets.choice(all_chars))
+
+    # Shuffle so the guaranteed characters aren't always at the start
+    secrets.SystemRandom().shuffle(chars)
+    return "".join(chars)
+
+
+def run_generate():
+    length = int(input("\nPassword length: "))
+    print(f"\nGenerated password:\n{generate_password(length)}")
 
 def print_menu():
     print("\n")
@@ -49,7 +83,7 @@ def main():
         if choice == "1":
             analyze_password(getpass("Enter your password: "))
         elif choice == "2":
-            print("Generate")
+            run_generate()
         elif choice == "3":
             print("Thank you for using the password security auditor!")
             break
