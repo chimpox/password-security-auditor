@@ -7,32 +7,49 @@ password_strengths = ["Very Weak", "Weak", "Ok", "Strong", "Very Strong"]
 #array for mapping numerical score to text representation of strength
 SYMBOLS = "!@#$%^&*()-_=+.?"
 
+
 def analyze_password(password):
     result = zxcvbn(password)
-    score = result['score']
-    print(f"Password strength: {password_strengths[score]}, ({score}/4)")
-    print(f"Estimated time to crack: {result['crack_times_display']['offline_slow_hashing_1e4_per_second']}")
-    #offline slow hashing is a realistic scenario for password cracking, for example if there's a data leak.
- 
+    score = result["score"]
+    return {
+        "score": score,
+        "label": password_strengths[score],
+        #offline slow hashing is a realistic scenario for password cracking, for example if there's a data leak.
+        "crack_time": result["crack_times_display"]["offline_slow_hashing_1e4_per_second"],
+        "patterns": result["sequence"],
+        "warning": result["feedback"]["warning"],
+        "suggestions": result["feedback"]["suggestions"],
+    }
+
+def print_analysis(analysis):
+    print(f"\nPassword strength: {analysis['label']} ({analysis['score']}/4)")
+    print(f"Estimated time to crack: {analysis['crack_time']}")
+
     print("\nDetected patterns:")
-    for item in result['sequence']:
-        pattern = item['pattern']
-        token = item['token']
-        if pattern == 'dictionary':
+    for item in analysis["patterns"]:
+        token = item["token"]
+        if item["pattern"] == "dictionary":
             print(f"  * '{token}' --> dictionary word ('{item['matched_word']}' in {item['dictionary_name']})")
         else:
-            print(f"  * '{token}' --> {pattern}")
-    print("\n")
+            print(f"  * '{token}' --> {item['pattern']}")
 
-    warnings = result['feedback']['warning'];
-    if warnings:
-        print(f"Warning: {warnings}")
-
-    suggestions = result['feedback']['suggestions']
-    if suggestions:
+    if analysis["warning"]:
+        print(f"\nWarning: {analysis['warning']}")
+    if analysis["suggestions"]:
         print("Suggestions:")
-        for suggestion in suggestions:
+        for suggestion in analysis["suggestions"]:
             print(f"  * {suggestion}")
+
+max_analysis_length = 72
+def run_analyze():
+    password = getpass("\nEnter your password: ")
+    if not password:
+        print("Password can't be empty.")
+        return
+    if len(password) > max_analysis_length:
+        print(f"Passwords over {max_analysis_length} characters aren't supported.")
+        return
+    print_analysis(analyze_password(password))
 
 
 def generate_password(length=16, use_uppercase=True, use_digits=True, use_symbols=True):
@@ -45,7 +62,7 @@ def generate_password(length=16, use_uppercase=True, use_digits=True, use_symbol
         letters.append(SYMBOLS)
 
     if length < len(letters):
-        print(f"Length must be at least {len(letters)} to include every character type.")
+        raise ValueError(f"Length must be at least {len(letters)} to include every character type.")
 
     # One character from each type(lower, upper, numbers, symbols) is guaranteed then the rest is filled randomly.
     chars = []
@@ -86,7 +103,7 @@ def main():
         choice = input("\nChoose an option: ").strip()
 
         if choice == "1":
-            analyze_password(getpass("Enter your password: "))
+            run_analyze()
         elif choice == "2":
             run_generate()
         elif choice == "3":

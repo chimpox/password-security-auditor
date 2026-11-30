@@ -5,15 +5,15 @@ from app import SYMBOLS, analyze_password, generate_password
 
 
 class TestAnalyze(unittest.TestCase):
-    def bad_password_scores_low(self):
+    def test_bad_password_scores_low(self):
         self.assertLessEqual(analyze_password("password123")["score"], 1)
 
-    def long_random_password_scores_high(self):
+    def test_long_random_password_scores_high(self):
         self.assertGreaterEqual(analyze_password("CG@1JdQ#z_j-o7k*")["score"], 3)
 
 
 class TestGenerate(unittest.TestCase):
-    def password_length_is_correct(self):
+    def test_password_length_is_correct(self):
         self.assertEqual(len(generate_password(12)), 12)
 
     def test_contains_every_character_type(self):
